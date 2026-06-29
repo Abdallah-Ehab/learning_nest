@@ -1,44 +1,83 @@
-### Create user 1
-POST http://localhost:3000/users
+### ===== AUTH ENDPOINTS =====
+
+### Signup a new user
+POST http://localhost:3000/auth/signup
 Content-Type: application/json
 
 {
   "name": "Alice",
-  "email": "alice@example.com"
+  "email": "alice@example.com",
+  "password": "password123"
 }
 
-### Create user 2
+### Login with credentials
+# @name login
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "email": "alice@example.com",
+  "password": "password123"
+}
+
+### Store the access token for later use
+# @set authToken = {{login.response.body.access_token}}
+
+### Login with wrong password (should fail)
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "email": "alice@example.com",
+  "password": "wrongpassword"
+}
+
+### Signup with duplicate email (should fail)
+POST http://localhost:3000/auth/signup
+Content-Type: application/json
+
+{
+  "name": "Alice Duplicate",
+  "email": "alice@example.com",
+  "password": "password123"
+}
+
+### ===== USER CRUD ENDPOINTS =====
+
+### Create user 2 (without password, for admin CRUD)
 POST http://localhost:3000/users
 Content-Type: application/json
 
 {
-  "name": "Bob"
+  "name": "Bob",
   "email": "bob@example.com"
 }
 
 ### Get all users
 GET http://localhost:3000/users
 
-### Get user 1
-GET http://localhost:3000/users/1
+### Get user by ID (replace <USER_ID> with actual ID from above)
+GET http://localhost:3000/users/<USER_ID>
 
-### Update user 1
-PATCH http://localhost:3000/users/1
+### Update user (replace <USER_ID>)
+PATCH http://localhost:3000/users/<USER_ID>
 Content-Type: application/json
 
 {
-  "name": "Alice Updated",
-  "email": "alice.new@example.com"
+  "name": "Bob Updated",
+  "email": "bob.new@example.com"
 }
 
-### Delete user 2
-DELETE http://localhost:3000/users/1
+### Delete user (replace <USER_ID>)
+DELETE http://localhost:3000/users/<USER_ID>
 
-### --- Orders for user 1 ---
+### ===== ORDER ENDPOINTS =====
 
-### Create order 1 for user 1
-POST http://localhost:3000/users/1/orders
+### Create order for user (requires auth token)
+# Replace <USER_ID> and set authToken variable above
+POST http://localhost:3000/users/<USER_ID>/orders
 Content-Type: application/json
+Authorization: Bearer {{authToken}}
 
 {
   "productName": "Laptop",
@@ -46,9 +85,10 @@ Content-Type: application/json
   "price": 1200
 }
 
-### Create order 2 for user 1
-POST http://localhost:3000/users/1/orders
+### Create another order
+POST http://localhost:3000/users/<USER_ID>/orders
 Content-Type: application/json
+Authorization: Bearer {{authToken}}
 
 {
   "productName": "Mouse",
@@ -56,9 +96,10 @@ Content-Type: application/json
   "price": 25
 }
 
-### Create order 3 for user 1
-POST http://localhost:3000/users/1/orders
+### Create a third order
+POST http://localhost:3000/users/<USER_ID>/orders
 Content-Type: application/json
+Authorization: Bearer {{authToken}}
 
 {
   "productName": "Keyboard",
@@ -66,15 +107,17 @@ Content-Type: application/json
   "price": 80
 }
 
-### Get all orders for user 1
-GET http://localhost:3000/users/1/orders
+### Get all orders for user (no auth required)
+GET http://localhost:3000/users/<USER_ID>/orders
 
-### Get order 1 for user 1
-GET http://localhost:3000/users/1/orders/1
+### Get specific order (no auth required)
+# Replace <ORDER_ID> with actual order _id from the list
+GET http://localhost:3000/users/<USER_ID>/orders/<ORDER_ID>
 
-### Update order 1 for user 1
-PATCH http://localhost:3000/users/1/orders/1
+### Update order (requires auth token)
+PATCH http://localhost:3000/users/<USER_ID>/orders/<ORDER_ID>
 Content-Type: application/json
+Authorization: Bearer {{authToken}}
 
 {
   "productName": "Gaming Laptop",
@@ -82,22 +125,62 @@ Content-Type: application/json
   "price": 1500
 }
 
-### Delete order 2 for user 1
-DELETE http://localhost:3000/users/1/orders/2
+### Delete order (requires auth token)
+DELETE http://localhost:3000/users/<USER_ID>/orders/<ORDER_ID>
+Authorization: Bearer {{authToken}}
 
-### Verify remaining orders for user 1 after deletion
-GET http://localhost:3000/users/1/orders
+### Verify remaining orders after deletion (no auth required)
+GET http://localhost:3000/users/<USER_ID>/orders
 
-### --- Edge cases ---
+### ===== EDGE CASES =====
 
-### Get user that doesn't exist (should 404)
-GET http://localhost:3000/users/999
+### Create order without auth token (should 401)
+POST http://localhost:3000/users/1/orders
+Content-Type: application/json
 
-### Get order for non-existent user (should 404)
-GET http://localhost:3000/users/999/orders/1
+{
+  "productName": "Unauthorized",
+  "quantity": 1,
+  "price": 100
+}
 
-### Get non-existent order for valid user (should 404)
-GET http://localhost:3000/users/1/orders/999
+### Update order without auth token (should 401)
+PATCH http://localhost:3000/users/1/orders/1
+Content-Type: application/json
 
-### Delete non-existent order (should 404)
-DELETE http://localhost:3000/users/1/orders/999
+{
+  "productName": "Unauthorized"
+}
+
+### Delete order without auth token (should 401)
+DELETE http://localhost:3000/users/1/orders/1
+
+### Get non-existent user (should 404)
+GET http://localhost:3000/users/672345678901234567890123
+
+### Get orders for non-existent user (should 404 or empty)
+GET http://localhost:3000/users/672345678901234567890123/orders
+
+### Get non-existent order (should 404)
+GET http://localhost:3000/users/<USER_ID>/orders/672345678901234567890999
+
+### ===== VALIDATION TESTS =====
+
+### Signup with missing fields (should 400)
+POST http://localhost:3000/auth/signup
+Content-Type: application/json
+
+{
+  "name": "Bad"
+}
+
+### Create order with invalid data (should 400)
+POST http://localhost:3000/users/<USER_ID>/orders
+Content-Type: application/json
+Authorization: Bearer {{authToken}}
+
+{
+  "productName": "",
+  "quantity": 0,
+  "price": -5
+}
