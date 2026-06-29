@@ -1,0 +1,103 @@
+### Create user 1
+POST http://localhost:3000/users
+Content-Type: application/json
+
+{
+  "name": "Alice",
+  "email": "alice@example.com"
+}
+
+### Create user 2
+POST http://localhost:3000/users
+Content-Type: application/json
+
+{
+  "name": "Bob"
+  "email": "bob@example.com"
+}
+
+### Get all users
+GET http://localhost:3000/users
+
+### Get user 1
+GET http://localhost:3000/users/1
+
+### Update user 1
+PATCH http://localhost:3000/users/1
+Content-Type: application/json
+
+{
+  "name": "Alice Updated",
+  "email": "alice.new@example.com"
+}
+
+### Delete user 2
+DELETE http://localhost:3000/users/1
+
+### --- Orders for user 1 ---
+
+### Create order 1 for user 1
+POST http://localhost:3000/users/1/orders
+Content-Type: application/json
+
+{
+  "productName": "Laptop",
+  "quantity": 1,
+  "price": 1200
+}
+
+### Create order 2 for user 1
+POST http://localhost:3000/users/1/orders
+Content-Type: application/json
+
+{
+  "productName": "Mouse",
+  "quantity": 2,
+  "price": 25
+}
+
+### Create order 3 for user 1
+POST http://localhost:3000/users/1/orders
+Content-Type: application/json
+
+{
+  "productName": "Keyboard",
+  "quantity": 1,
+  "price": 80
+}
+
+### Get all orders for user 1
+GET http://localhost:3000/users/1/orders
+
+### Get order 1 for user 1
+GET http://localhost:3000/users/1/orders/1
+
+### Update order 1 for user 1
+PATCH http://localhost:3000/users/1/orders/1
+Content-Type: application/json
+
+{
+  "productName": "Gaming Laptop",
+  "quantity": 1,
+  "price": 1500
+}
+
+### Delete order 2 for user 1
+DELETE http://localhost:3000/users/1/orders/2
+
+### Verify remaining orders for user 1 after deletion
+GET http://localhost:3000/users/1/orders
+
+### --- Edge cases ---
+
+### Get user that doesn't exist (should 404)
+GET http://localhost:3000/users/999
+
+### Get order for non-existent user (should 404)
+GET http://localhost:3000/users/999/orders/1
+
+### Get non-existent order for valid user (should 404)
+GET http://localhost:3000/users/1/orders/999
+
+### Delete non-existent order (should 404)
+DELETE http://localhost:3000/users/1/orders/999

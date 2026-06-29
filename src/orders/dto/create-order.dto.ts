@@ -1,0 +1,15 @@
+import { IsInt, IsNotEmpty, IsNumber, IsString, Min } from 'class-validator';
+
+export class CreateOrderDto {
+  @IsString()
+  @IsNotEmpty()
+  productName?: string;
+
+  @IsInt()
+  @Min(1)
+  quantity?: number;
+
+  @IsNumber()
+  @Min(0)
+  price?: number;
+}
