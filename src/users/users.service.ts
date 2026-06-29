@@ -1,44 +1,43 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
-
-export interface User {
-  id: number;
-  name: string;
-  email: string;
-}
+import { User, UserDocument } from './schemas/user.schema';
 
 @Injectable()
 export class UsersService {
-  private users: User[] = [];
-  private userIdCounter = 1;
+  constructor(
+    @InjectModel(User.name) private userModel: Model<UserDocument>,
+  ) {}
 
-  findAll(): User[] {
-    return this.users;
+  async findAll() {
+    return this.userModel.find().select('-password').exec();
   }
 
-  findOne(id: number): User {
-    const user = this.users.find((u) => u.id === id);
+  async findOne(id: string) {
+    const user = await this.userModel.findById(id).select('-password').exec();
     if (!user) throw new NotFoundException(`User #${id} not found`);
     return user;
   }
 
-  create(dto: CreateUserDto): User {
-    const user: User = { id: this.userIdCounter++, ...dto };
-    this.users.push(user);
+  async create(dto: CreateUserDto) {
+    const user = new this.userModel(dto);
+    return user.save();
+  }
+
+  async update(id: string, dto: UpdateUserDto) {
+    const user = await this.userModel
+      .findByIdAndUpdate(id, dto, { new: true })
+      .select('-password')
+      .exec();
+    if (!user) throw new NotFoundException(`User #${id} not found`);
     return user;
   }
 
-  update(id: number, dto: UpdateUserDto): User {
-    const user = this.findOne(id);
-    if (dto.name !== undefined) user.name = dto.name;
-    if (dto.email !== undefined) user.email = dto.email;
-    return user;
-  }
-
-  remove(id: number): void {
-    const index = this.users.findIndex((u) => u.id === id);
-    if (index === -1) throw new NotFoundException(`User #${id} not found`);
-    this.users.splice(index, 1);
+  async remove(id: string) {
+    const result = await this.userModel.deleteOne({ _id: id }).exec();
+    if (result.deletedCount === 0)
+      throw new NotFoundException(`User #${id} not found`);
   }
 }
