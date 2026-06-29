@@ -22,7 +22,7 @@ export class OrdersController {
 
   @Get(':orderId')
   findOne(@Param('userId') userId: string, @Param('orderId') orderId: string) {
-    return this.ordersService.findOne(+userId, +orderId);
+    return this.ordersService.findOne(+userId, orderId);
   }
 
   @Post()
@@ -36,11 +36,11 @@ export class OrdersController {
     @Param('orderId') orderId: string,
     @Body() dto: UpdateOrderDto,
   ) {
-    return this.ordersService.update(+userId, +orderId, dto);
+    return this.ordersService.update(+userId, orderId, dto);
   }
 
   @Delete(':orderId')
   remove(@Param('userId') userId: string, @Param('orderId') orderId: string) {
-    return this.ordersService.remove(+userId, +orderId);
+    return this.ordersService.remove(+userId, orderId);
   }
 }

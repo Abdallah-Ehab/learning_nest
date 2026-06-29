@@ -1,29 +1,54 @@
-import { Injectable } from '@nestjs/common';
-import { UsersService } from '../users/users.service';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderDto } from './dto/update-order.dto';
+import { Order, OrderDocument } from './schemas/order.schema';
 
 @Injectable()
 export class OrdersService {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    @InjectModel(Order.name) private orderModel: Model<OrderDocument>,
+  ) {}
 
-  findAll(userId: number) {
-    return this.usersService.findAllOrders(userId);
+  async findAll(userId: number) {
+    return this.orderModel.find({ userId }).exec();
   }
 
-  findOne(userId: number, orderId: number) {
-    return this.usersService.findOneOrder(userId, orderId);
+  async findOne(userId: number, orderId: string) {
+    const order = await this.orderModel
+      .findOne({ _id: orderId, userId })
+      .exec();
+    if (!order)
+      throw new NotFoundException(
+        `Order #${orderId} not found for user #${userId}`,
+      );
+    return order;
   }
 
-  create(userId: number, dto: CreateOrderDto) {
-    return this.usersService.createOrder(userId, dto);
+  async create(userId: number, dto: CreateOrderDto) {
+    const order = new this.orderModel({ ...dto, userId });
+    return order.save();
   }
 
-  update(userId: number, orderId: number, dto: UpdateOrderDto) {
-    return this.usersService.updateOrder(userId, orderId, dto);
+  async update(userId: number, orderId: string, dto: UpdateOrderDto) {
+    const order = await this.orderModel
+      .findOneAndUpdate({ _id: orderId, userId }, dto, { new: true })
+      .exec();
+    if (!order)
+      throw new NotFoundException(
+        `Order #${orderId} not found for user #${userId}`,
+      );
+    return order;
   }
 
-  remove(userId: number, orderId: number) {
-    this.usersService.removeOrder(userId, orderId);
+  async remove(userId: number, orderId: string) {
+    const result = await this.orderModel
+      .deleteOne({ _id: orderId, userId })
+      .exec();
+    if (result.deletedCount === 0)
+      throw new NotFoundException(
+        `Order #${orderId} not found for user #${userId}`,
+      );
   }
 }
